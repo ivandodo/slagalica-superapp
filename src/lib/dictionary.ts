@@ -154,7 +154,8 @@ let cachedDictionaryPromise: Promise<SlagalicaDictionary> | null = null;
 
 export function loadDictionary(): Promise<SlagalicaDictionary> {
   if (!cachedDictionaryPromise) {
-    cachedDictionaryPromise = fetch('/dictionary.json')
+    const baseUrl = import.meta.env?.BASE_URL ?? '/';
+    cachedDictionaryPromise = fetch(`${baseUrl}dictionary.json`)
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Грешка при учитавању речника (${res.status})`);
