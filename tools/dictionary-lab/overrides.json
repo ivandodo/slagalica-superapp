@@ -1,0 +1,19 @@
+{
+  "whitelistWords": [],
+  "blacklistWords": [],
+  "blacklistPrefixes": [
+    "КОЊУГАЦИЈ",
+    "КОЊУГИР",
+    "КОЊУНКЦ",
+    "КОЊУНКТИВ",
+    "КОЊУНКТУР",
+    "ИЊЕКЦ",
+    "ИЊЕКТИР",
+    "ИЊЕКТОР",
+    "НАЏИВ",
+    "ПОЏАНР"
+  ],
+  "blacklistLemmas": [],
+  "seedBlacklistWords": [],
+  "notes": {}
+}

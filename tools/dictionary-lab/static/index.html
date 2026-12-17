@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Лабораторија речника — ТВ Слагалица</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-tiles" aria-hidden="true">
+            <span class="mini-tile">С</span>
+            <span class="mini-tile mini-tile--gold">Л</span>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">Лабораторија речника — ТВ Слагалица</h1>
+            <p class="brand-subtitle">Морфолошка инспекција, слагалица правила и курирање лексикона</p>
+          </div>
+        </div>
+
+        <div class="kpi-strip" aria-label="Статистика речника">
+          <div class="kpi-pill kpi-pill--accepted">
+            <span class="kpi-label">Прихваћено:</span>
+            <strong class="kpi-value" id="kpi-accepted">—</strong>
+          </div>
+          <div class="kpi-pill kpi-pill--seeds" id="kpi-seeds-pill" title="Расподела по дужини (10 / 11 / 12)">
+            <span class="kpi-label">Семена (10–12):</span>
+            <strong class="kpi-value" id="kpi-seeds">—</strong>
+          </div>
+          <div class="kpi-pill kpi-pill--indexed">
+            <span class="kpi-label">Индексирано облика:</span>
+            <strong class="kpi-value" id="kpi-indexed">—</strong>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn--secondary" id="open-overrides-btn">
+            <span>Ручне измене</span>
+            <span class="count-badge" id="overrides-count-badge">0</span>
+          </button>
+
+          <button type="button" class="btn btn--gold" id="rebuild-btn">
+            <span class="unsaved-dot" id="unsaved-dot" hidden aria-hidden="true"></span>
+            <span class="spinner" id="rebuild-spinner" hidden aria-hidden="true"></span>
+            <span id="rebuild-btn-label">Сачувај у public/dictionary.json</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="master-pane" aria-label="Претрага и филтери речника">
+          <div class="search-panel">
+            <div class="search-row">
+              <div class="search-input-wrap">
+                <label class="sr-only" for="search-input">Претрага ћирилицом, латиницом или регуларним изразом</label>
+                <input
+                  id="search-input"
+                  class="search-input"
+                  type="search"
+                  placeholder="Претрага ћирилицом, латиницом или regex… (нпр. оспорена, osporena, ^неоспор.*)"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+              <button
+                type="button"
+                class="btn btn--icon"
+                id="regex-toggle-btn"
+                aria-pressed="false"
+                title="Укључи/искључи регуларни израз (Regex)"
+              >
+                .*
+              </button>
+              <button
+                type="button"
+                class="btn btn--subtle"
+                id="direct-inspect-btn"
+                title="Директно испитај унету реч (чак и ако није на листи)"
+              >
+                Испитај
+              </button>
+            </div>
+
+            <div class="search-error" id="search-error" role="alert" hidden></div>
+
+            <div class="preset-row" role="group" aria-label="Брзи филтери">
+              <button type="button" class="preset-chip is-active" data-preset="all">Све</button>
+              <button type="button" class="preset-chip" data-preset="accepted">Прихваћене</button>
+              <button type="button" class="preset-chip" data-preset="rejected">Одбијене</button>
+              <button type="button" class="preset-chip" data-preset="seeds">Семена 10–12</button>
+              <button type="button" class="preset-chip" data-preset="ijekavian">Ијекавизми</button>
+              <button type="button" class="preset-chip" data-preset="pfx19">PFX 19 (не-)</button>
+              <button type="button" class="preset-chip" data-preset="oblique_or_verb">Коси падежи / глаголи</button>
+              <button type="button" class="preset-chip" data-preset="overridden">Ручне измене</button>
+            </div>
+
+            <div class="filter-grid">
+              <div class="filter-field">
+                <label class="filter-label" for="pos-select">Врста речи</label>
+                <select id="pos-select" class="filter-select">
+                  <option value="all">Све врсте</option>
+                  <option value="NOUN">NOUN (Именица)</option>
+                  <option value="ADJ">ADJ (Придев)</option>
+                  <option value="VERB">VERB (Глагол)</option>
+                  <option value="ADV">ADV (Прилог)</option>
+                  <option value="PRON">PRON (Заменица)</option>
+                  <option value="NUM">NUM (Број)</option>
+                  <option value="OTHER">OTHER (Остало)</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label class="filter-label" for="reason-select">Разлог</label>
+                <select id="reason-select" class="filter-select">
+                  <option value="all">Сви разлози</option>
+                  <option value="srlex_direct">srLex директно</option>
+                  <option value="pfx19">PFX 19 (не-)</option>
+                  <option value="ijekavian">Ијекавизам</option>
+                  <option value="pravopis">Правопис / скраћеница</option>
+                  <option value="oblique_or_verb">Коси падеж / глагол</option>
+                  <option value="not_in_srlex">Ван srLex-а</option>
+                </select>
+              </div>
+
+              <div class="filter-field filter-field--length">
+                <span class="filter-label">Дужина</span>
+                <div class="length-inputs">
+                  <label class="sr-only" for="min-len-input">Минимална дужина</label>
+                  <input id="min-len-input" class="len-input" type="number" min="2" max="14" value="2" />
+                  <span class="len-sep" aria-hidden="true">–</span>
+                  <label class="sr-only" for="max-len-input">Максимална дужина</label>
+                  <input id="max-len-input" class="len-input" type="number" min="2" max="14" value="14" />
+                </div>
+              </div>
+
+              <div class="filter-field">
+                <label class="filter-label" for="sort-select">Сортирање</label>
+                <select id="sort-select" class="filter-select">
+                  <option value="freq">По фреквенцији ↓</option>
+                  <option value="alpha">Азбучно (А–Ш)</option>
+                  <option value="len_desc">По дужини ↓</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-header">
+            <span class="results-meta" id="results-meta" aria-live="polite">Учитавање…</span>
+            <div class="pagination">
+              <button type="button" class="btn btn--xs" id="prev-page-btn" disabled>Претходна</button>
+              <button type="button" class="btn btn--xs" id="next-page-btn" disabled>Следећа</button>
+            </div>
+          </div>
+
+          <div
+            class="results-list"
+            id="results-list"
+            role="listbox"
+            tabindex="0"
+            aria-label="Резултати претраге речи"
+          ></div>
+        </aside>
+
+        <section class="detail-pane" id="detail-pane" aria-label="Инспектор речи">
+          <div class="inspector-placeholder" id="inspector-empty">
+            <p>Изаберите реч из листе или унесите облик у поље за претрагу да бисте покренули инспекцију.</p>
+          </div>
+          <div class="inspector-content" id="inspector-content" hidden></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="overrides-dialog" closedby="any" aria-labelledby="overrides-dialog-title">
+      <div class="dialog-surface">
+        <header class="dialog-header">
+          <div>
+            <h1 id="overrides-dialog-title" class="dialog-title">Ручне измене лексикона</h1>
+            <p class="dialog-subtitle">Приоритетна правила која надјачавају аутоматски морфолошки филтер</p>
+          </div>
+          <button type="button" class="btn btn--icon" id="close-overrides-btn" aria-label="Затвори дијалог">
+            ×
+          </button>
+        </header>
+
+        <div class="dialog-body">
+          <form class="override-form" id="override-add-form">
+            <div class="form-row">
+              <div class="form-field">
+                <label class="filter-label" for="override-list-select">Листа правила</label>
+                <select id="override-list-select" class="filter-select" name="list" required>
+                  <option value="whitelistWords">Одобри реч (Whitelist)</option>
+                  <option value="blacklistWords">Забрани реч (Blacklist)</option>
+                  <option value="blacklistPrefixes">Забрани префикс (Prefix)</option>
+                  <option value="blacklistLemmas">Забрани лему (Lemma)</option>
+                  <option value="seedBlacklistWords">Искључи из семена (Seed Blacklist)</option>
+                </select>
+              </div>
+              <div class="form-field form-field--grow">
+                <label class="filter-label" for="override-value-input">Реч / префикс / лема</label>
+                <input
+                  id="override-value-input"
+                  class="text-input"
+                  name="value"
+                  type="text"
+                  placeholder="нпр. ОКОЛНОСТ или КОЊУГАЦИЈ"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+              <div class="form-field form-field--grow">
+                <label class="filter-label" for="override-note-input">Напомена (опционо)</label>
+                <input
+                  id="override-note-input"
+                  class="text-input"
+                  name="note"
+                  type="text"
+                  placeholder="Разлог измене…"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="form-field form-field--submit">
+                <button type="submit" class="btn btn--gold">Додај</button>
+              </div>
+            </div>
+            <p class="form-error" id="override-form-error" role="alert" hidden></p>
+          </form>
+
+          <div class="overrides-sections" id="overrides-sections"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

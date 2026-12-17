@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.cache-dict/
+tools/dictionary-lab/data/
+*.tmp
+__pycache__/
+*.pyc
+*.tsbuildinfo
